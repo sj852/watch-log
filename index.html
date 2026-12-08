@@ -55,6 +55,8 @@ h1 small{display:block;font-size:13px;font-weight:500;color:var(--muted);letter-
 .conn.warn{background:var(--accent-soft);border-color:transparent;color:var(--text)}
 .conn .dotc{width:8px;height:8px;border-radius:50%;background:var(--plan)}
 .conn.ok .dotc{background:var(--done)}
+.conn.web{background:var(--watch-soft);border-color:transparent;color:var(--text)}
+.conn.web .dotc{background:var(--watch)}
 .conn .sp{flex:1}
 
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
@@ -406,7 +408,25 @@ function rememberYear(y){
   const ys = new Set(knownYears()); ys.add(y);
   store.set("years", JSON.stringify([...ys]));
 }
-const yearList = () => [...new Set([...knownYears(), ...Object.keys(handles)])].sort();
+const yearList = () => [...new Set([...knownYears(), ...Object.keys(handles), ...remoteYears])].sort();
+
+/* ---- 웹사이트(GitHub Pages 등)로 열었을 때: 사이트에 올라간 연도 txt 를 자동으로 불러옴 ---- */
+// 웹에서는 폴더 목록을 볼 수 없으므로 2015년 ~ 내년까지 "연도.txt" 가 있는지 하나씩 확인
+const WEB = /^https?:$/.test(location.protocol);
+let remoteYears = [];
+async function findRemoteYears(){
+  if (!WEB) return [];
+  const now = new Date().getFullYear(), ys = [];
+  for (let y = 2015; y <= now + 1; y++) ys.push(String(y));
+  const ok = await Promise.all(ys.map(y =>
+    fetch(`${y}.txt`, {method: "HEAD", cache: "no-cache"}).then(r => r.ok).catch(() => false)));
+  return ys.filter((y, i) => ok[i]);
+}
+async function fetchRemote(y){
+  const r = await fetch(`${y}.txt`, {cache: "no-cache"});
+  if (!r.ok) throw new Error(r.status);
+  return (await r.text()).replace(/^﻿/, "");
+}
 const cacheKey = y => "cache:" + y;
 
 const idb = {
@@ -559,9 +579,15 @@ async function init(){
   }
   for (const y of Object.keys(handles)) rememberYear(y);
   for (const y of knownYears()) if (!handles[y] && !store.get(cacheKey(y))) forgetYear(y);
+  if (WEB){
+    setConn("", "사이트에서 연도 파일을 찾는 중…");
+    remoteYears = await findRemoteYears();
+  }
   const ys = yearList(), saved = store.get("year");
   if (!ys.length){ renderYears(); showWelcome(); return; }
-  setYear(ys.includes(saved) ? saved : ys.at(-1));
+  // 웹에서 처음 열면 사이트에 있는 가장 최근 연도부터
+  const pref = WEB && remoteYears.length && !remoteYears.includes(saved) ? remoteYears.at(-1) : saved;
+  setYear(ys.includes(pref) ? pref : ys.at(-1));
   openYear();
 }
 function forgetYear(y){ store.set("years", JSON.stringify(knownYears().filter(x => x !== y))); }
@@ -581,6 +607,23 @@ async function openYear(){
     setConn("warn", `<b>${esc(handle.name)}</b> 에 다시 접근하려면 허용이 필요합니다`,
       `<button class="btn primary" data-act="reconnect">다시 연결</button><button class="btn" data-act="pick">다른 파일</button>`);
     return;
+  }
+  // 웹사이트: 사이트에 올라간 txt 를 매번 새로 받아서 보여줌 (읽기 전용)
+  if (WEB && remoteYears.includes(year)){
+    const y = year;
+    try{
+      const text = await fetchRemote(y);
+      if (year !== y) return;          // 받는 사이에 다른 연도로 바꿈
+      store.set(cacheKey(y), text);
+      data = parse(text); showApp();
+      setConn("web", `웹 버전 · 사이트의 <b>${esc(y)}.txt</b> 를 보여주는 중 (읽기 전용) · 수정은 PC에서 한 뒤 GitHub 에 올리면 반영돼요`,
+        FS_OK ? `<button class="btn" data-act="pick">PC 파일 연결</button>` : "");
+      return;
+    }catch(e){
+      if (year !== y) return;
+      if (!cache){ showWelcome(); toast(`${y}.txt 를 불러오지 못했습니다`); return; }
+      toast("사이트에서 불러오지 못해 저장된 사본을 보여줍니다");
+    }
   }
   if (cache){
     data = parse(cache); showApp();
@@ -610,7 +653,8 @@ function openYearDlg(){
       <span><b>${esc(year)}</b>에서 아직 다 못 본 작품(보는 중 · 볼 예정)을 새 연도로 가져오기</span></label>` : ""}
     <p>새 파일은 <b>연도.txt</b> 이름으로 <b>index.html 과 같은 폴더</b>에 저장해 주세요.
       카테고리(${esc((data?.categories || []).map(c => c.name).join(", ") || "몰아보기, 드라마, 영화, 애니")})는 그대로 만들어지고, 포스터 폴더는 모든 연도가 같이 씁니다.
-      ${FS_OK ? "" : "<br>이 브라우저에서는 파일이 다운로드되니 폴더로 옮긴 뒤 열어주세요."}</p>
+      ${FS_OK ? "" : "<br>이 브라우저에서는 파일이 다운로드되니 폴더로 옮긴 뒤 열어주세요."}
+      ${WEB ? "<br><b>웹사이트에 보이게 하려면</b> 만든 txt 를 GitHub 저장소(index.html 옆)에 올려주세요. 올리면 자동으로 연도 탭이 생겨요." : ""}</p>
     <div class="dlg-foot">
       <button class="btn" data-act="pick">이미 있는 txt 열기</button>
       <span style="flex:1"></span>
