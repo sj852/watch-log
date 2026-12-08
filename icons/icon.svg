@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 배경: 페이지 강조색 -->
+  <rect width="512" height="512" rx="116" fill="#d9480f"/>
+  <!-- 화면(TV/모니터) -->
+  <rect x="84" y="112" width="344" height="236" rx="40" fill="#fff"/>
+  <!-- 재생 버튼 -->
+  <path d="M218 178 L218 282 L304 230 Z" fill="#d9480f" stroke="#d9480f" stroke-width="18" stroke-linejoin="round"/>
+  <!-- 받침 -->
+  <rect x="186" y="376" width="140" height="26" rx="13" fill="#fff" opacity=".9"/>
+  <!-- 다 봄 체크 배지 -->
+  <circle cx="392" cy="362" r="86" fill="#2b8a3e" stroke="#d9480f" stroke-width="22"/>
+  <path d="M352 364 L381 392 L434 336" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icons/favicon.ico" sizes="48x48">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="시청 기록">
+<title>시청 기록</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{
+  --bg:#f6f5f2; --surface:#ffffff; --surface-2:#efede8; --line:#e3e0d9;
+  --text:#1d1c1a; --muted:#77736b; --accent:#d9480f; --accent-soft:#fde8dc;
+  --done:#2b8a3e; --done-soft:#e3f4e6; --watch:#1c7ed6; --watch-soft:#e1efff;
+  --plan:#868e96; --plan-soft:#eef0f2; --star:#f59f00;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141413; --surface:#1d1d1b; --surface-2:#262624; --line:#33322f;
+    --text:#ecebe7; --muted:#9a968d; --accent:#ff8a4c; --accent-soft:#3a2418;
+    --done:#69db7c; --done-soft:#1c2f20; --watch:#74c0fc; --watch-soft:#172a3d;
+    --plan:#adb5bd; --plan-soft:#2a2c2e; --star:#ffc947; --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141413; --surface:#1d1d1b; --surface-2:#262624; --line:#33322f;
+  --text:#ecebe7; --muted:#9a968d; --accent:#ff8a4c; --accent-soft:#3a2418;
+  --done:#69db7c; --done-soft:#1c2f20; --watch:#74c0fc; --watch-soft:#172a3d;
+  --plan:#adb5bd; --plan-soft:#2a2c2e; --star:#ffc947; --shadow:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);
+  font-family:Pretendard,"Malgun Gothic",system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:32px 16px 80px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:28px;margin:0;letter-spacing:-.02em}
+h1 small{display:block;font-size:13px;font-weight:500;color:var(--muted);letter-spacing:0;margin-bottom:4px}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;
+  padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.danger{color:#e03131;border-color:#e03131;background:transparent;font-weight:600}
+.btn.danger[data-confirm="1"]{background:#e03131;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+.conn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;padding:10px 14px;margin-bottom:20px;font-size:13px;color:var(--muted)}
+.conn.warn{background:var(--accent-soft);border-color:transparent;color:var(--text)}
+.conn .dotc{width:8px;height:8px;border-radius:50%;background:var(--plan)}
+.conn.ok .dotc{background:var(--done)}
+.conn .sp{flex:1}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.stat .label{font-size:12px;color:var(--muted)}
+.stat .num{font-size:26px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat .num span{font-size:14px;font-weight:500;color:var(--muted);margin-left:2px}
+.bar{height:6px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--done);border-radius:99px;transition:width .3s}
+
+.toolbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;margin-bottom:8px;
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;
+  padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.chip .c{opacity:.6;margin-left:4px;font-variant-numeric:tabular-nums}
+.search{flex:1;min-width:160px;margin-left:auto;border:1px solid var(--line);background:var(--surface);color:var(--text);
+  border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;outline:none}
+.search:focus{border-color:var(--accent)}
+.sep{width:1px;height:20px;background:var(--line)}
+
+section.cat{margin-top:28px}
+.cat-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.cat-head h2{font-size:18px;margin:0}
+.cat-head .meta{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cat-head .bar{flex:1;max-width:220px;margin:0}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}
+.card{position:relative;display:flex;flex-direction:column;gap:8px;min-width:0}
+.poster{position:relative;display:block;width:100%;aspect-ratio:2/3;padding:0;border:1px solid var(--line);border-radius:10px;
+  overflow:hidden;background:var(--surface-2);cursor:pointer;box-shadow:var(--shadow);font:inherit;color:inherit}
+.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.poster .ph{position:absolute;inset:0;display:grid;place-items:center;padding:14px;text-align:center;
+  font-weight:700;font-size:15px;line-height:1.35;color:var(--muted);word-break:keep-all;
+  background:linear-gradient(160deg,var(--surface-2),var(--surface))}
+.poster.loading .ph{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+.poster .stripe{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--plan)}
+.card.done .stripe{background:var(--done)}
+.card.watching .stripe{background:var(--watch)}
+.card.planned .poster img{filter:grayscale(.75);opacity:.6}
+.poster .edit{position:absolute;left:8px;bottom:12px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;
+  background:rgba(0,0,0,.65);color:#fff;opacity:0;transition:opacity .15s}
+.poster:hover .edit,.poster:focus-visible .edit{opacity:1}
+.card .check{position:absolute;top:8px;right:8px;z-index:2;margin:0;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.card .body{display:flex;flex-direction:column;gap:5px;min-width:0}
+.card .t{font-weight:600;font-size:14px;letter-spacing:-.01em;word-break:keep-all;line-height:1.35;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card.planned .t{color:var(--muted);font-weight:500}
+.card .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+
+.check{flex:none;appearance:none;-webkit-appearance:none;margin:1px 0 0;width:22px;height:22px;border-radius:7px;
+  border:2px solid var(--line);background:var(--surface);cursor:pointer;display:grid;place-items:center;transition:.15s}
+.check:hover:not(:disabled){border-color:var(--done)}
+.check:checked{background:var(--done);border-color:var(--done)}
+.check:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.check:disabled{cursor:not-allowed;opacity:.5}
+.check:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.badge{font-size:11px;font-weight:600;border-radius:6px;padding:2px 7px;border:0;font-family:inherit}
+.badge.done{background:var(--done-soft);color:var(--done)}
+.badge.watching{background:var(--watch-soft);color:var(--watch)}
+.badge.planned{background:var(--plan-soft);color:var(--plan)}
+button.badge{cursor:pointer}
+button.badge:hover{filter:brightness(.95)}
+button.badge:disabled{cursor:default;filter:none}
+.eps{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.card a.link{font-size:12px;color:var(--accent);text-decoration:none;margin-left:auto}
+.card a.link:hover{text-decoration:underline}
+.empty{color:var(--muted);font-size:14px;padding:12px 0}
+
+.guide-box{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+.guide-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.guide-head h2{margin:0;font-size:20px}
+.guide-head p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:18px 14px}
+.fcard{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fcard .poster{cursor:default}
+.fcard .no{position:absolute;top:8px;left:8px;z-index:2;min-width:28px;height:28px;padding:0 7px;border-radius:999px;
+  display:grid;place-items:center;font-size:13px;font-weight:700;background:rgba(0,0,0,.72);color:#fff;font-variant-numeric:tabular-nums}
+.fcard.star .no{background:var(--accent)}
+.sseg{display:flex;gap:2px;padding:2px;background:var(--surface-2);border-radius:8px;width:100%}
+.sseg button{flex:1;min-width:0;border:0;background:transparent;color:var(--muted);font:inherit;font-size:11px;font-weight:600;
+  padding:4px 0;border-radius:6px;cursor:pointer;white-space:nowrap}
+.sseg button:hover:not(:disabled):not([aria-pressed="true"]){color:var(--text);background:var(--surface)}
+.sseg button:disabled{cursor:default}
+.sseg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.sseg button.done[aria-pressed="true"]{background:var(--done-soft);color:var(--done)}
+.sseg button.watching[aria-pressed="true"]{background:var(--watch-soft);color:var(--watch)}
+.sseg button.planned[aria-pressed="true"]{background:var(--plan-soft);color:var(--plan)}
+.card .t .eps{font-weight:500;margin-left:2px}
+.form{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center}
+.form label{font-size:13px;color:var(--muted);white-space:nowrap}
+.form input,.form select{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;
+  padding:8px 12px;font:inherit;font-size:14px;outline:none;min-width:0;width:100%}
+.form input:focus,.form select:focus{border-color:var(--accent)}
+.form .sseg{max-width:260px}
+.fcard .must{font-size:11px;font-weight:700;color:var(--star);margin-left:6px;white-space:nowrap}
+.cat .guide-box{margin-top:20px}
+.fate-btn{margin-left:auto;white-space:nowrap}
+.fate-btn .c{opacity:.6;font-variant-numeric:tabular-nums;margin:0 2px}
+.fate-btn[aria-expanded="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.fcard.star .poster{outline:2px solid var(--accent);outline-offset:2px}
+.fcard .n{font-weight:600;font-size:14px;word-break:keep-all;line-height:1.35}
+.fcard:not(.star) .n{font-weight:500}
+.fcard .s{font-size:12px;color:var(--muted)}
+.extras{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+.extras h3{font-size:15px;margin:0 0 12px;font-weight:600}
+.extras .fgrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:middle}
+
+.years{display:flex;gap:4px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none}
+.years::-webkit-scrollbar{display:none}
+.years button{flex:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:600;
+  padding:6px 12px;border-radius:999px;cursor:pointer;font-variant-numeric:tabular-nums}
+.years button:hover{color:var(--text)}
+.years button[aria-pressed="true"]{background:var(--text);color:var(--bg)}
+.years button.add{font-size:13px;font-weight:500;border:1px dashed var(--line)}
+.years button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.opt{display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer}
+.opt input{margin-top:3px;width:18px;height:18px;accent-color:var(--done);flex:none}
+.welcome{text-align:center;padding:64px 16px;color:var(--muted)}
+.welcome h2{color:var(--text);margin:0 0 8px}
+.welcome .btn{margin-top:16px;padding:10px 20px;font-size:15px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;
+  background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;transition:.2s;pointer-events:none;z-index:20}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+dialog{border:0;padding:0;border-radius:16px;background:var(--surface);color:var(--text);width:min(720px,calc(100vw - 32px));
+  max-height:calc(100vh - 48px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dlg{display:flex;flex-direction:column;max-height:calc(100vh - 48px)}
+.dlg-head{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.dlg-head h3{margin:0;font-size:17px;flex:1;word-break:keep-all}
+.dlg-body{padding:16px 20px 20px;overflow:auto;display:flex;flex-direction:column;gap:14px;font-size:14px}
+.dlg-body p{margin:0;color:var(--muted);font-size:13px}
+.dlg-body a{color:var(--accent)}
+.field{display:flex;gap:8px}
+.field input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;
+  padding:8px 12px;font:inherit;font-size:14px;outline:none}
+.field input:focus{border-color:var(--accent)}
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px}
+.cand{border:2px solid transparent;background:none;padding:0;cursor:pointer;text-align:left;color:var(--text);font:inherit;border-radius:10px}
+.cand:hover,.cand:focus-visible{border-color:var(--accent);outline:none}
+.cand img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;display:block;background:var(--surface-2)}
+.cand .cn{font-size:12px;font-weight:600;margin-top:4px;word-break:keep-all;padding:0 2px}
+.cand .cy{font-size:11px;color:var(--muted);padding:0 2px 4px}
+.dlg-foot{display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line)}
+footer{margin-top:40px;font-size:12px;color:var(--muted)}
+
+/* ---------- 모바일 ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,input,select{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+
+/* 터치 기기: hover 가 없으므로 '편집' 표시를 항상 살짝 보여주고, 상태 버튼을 누르기 쉽게 키움 */
+@media (hover:none){
+  .poster .edit{opacity:.85;font-size:10px;padding:2px 6px}
+  .sseg button{padding:8px 0;font-size:12px}
+  .btn,.chip{padding:8px 14px}
+}
+
+@media (max-width:640px){
+  .wrap{padding:calc(16px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left))}
+
+  header{align-items:stretch;gap:10px;margin-bottom:14px}
+  h1{font-size:22px}
+  header > div{width:100%;justify-content:flex-start}
+  header .legend{flex:1;gap:10px}
+  #themeBtn{order:3}
+
+  .conn{padding:10px 12px;margin-bottom:14px;border-radius:10px}
+  .conn .sp{display:none}
+  .conn > span:nth-child(2){flex:1;min-width:0}
+
+  .stats{grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:16px}
+  .stat{padding:12px;border-radius:12px}
+  .stat .num{font-size:22px}
+
+  /* 필터 바: 칩은 한 줄로 가로 스크롤, 검색창은 맨 위 전체 폭 */
+  .toolbar{gap:8px;padding:8px 0;margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}
+  .search{order:-1;margin-left:0;flex-basis:100%;font-size:16px;padding:9px 14px}
+  .sep{display:none}
+  .chips{flex-wrap:nowrap;overflow-x:auto;width:calc(100% + 28px);margin:0 -14px;padding:0 14px;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-padding:0 14px}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none}
+
+  section.cat{margin-top:22px}
+  .cat-head{flex-wrap:wrap;gap:8px 10px}
+  .cat-head h2{font-size:17px}
+  .cat-head .bar{display:none}
+  .fate-btn{margin-left:0;flex-basis:100%;text-align:left;display:flex;justify-content:space-between;gap:6px}
+
+  .grid,.fgrid,.extras .fgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}
+  .card .t,.fcard .n{font-size:13.5px}
+  .poster{border-radius:8px}
+
+  .guide-box{padding:14px;border-radius:12px;margin-left:-4px;margin-right:-4px}
+  .guide-head h2{font-size:17px}
+  .seg{display:flex;width:100%}
+  .seg button{flex:1;padding:8px 6px}
+
+  /* 다이얼로그 → 아래에서 올라오는 시트 */
+  dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:16px 16px 0 0;max-height:88vh;max-height:88dvh}
+  .dlg{max-height:88vh;max-height:88dvh}
+  .dlg-head{padding:14px 16px}
+  .dlg-body{padding:14px 16px calc(18px + env(safe-area-inset-bottom))}
+  .field{flex-wrap:wrap}
+  .field input{font-size:16px;flex-basis:100%}
+  .field .btn{flex:1}
+  .form{grid-template-columns:1fr;gap:6px}
+  .form label{margin-top:6px}
+  .form input,.form select{font-size:16px;padding:10px 12px}
+  .form .sseg{max-width:none}
+  .dlg-foot .btn{flex:1;text-align:center}
+  .dlg-foot > span[style*="flex:1"]:empty{display:none}
+  .danger-zone > span{flex-basis:100% !important}
+  .cands{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+
+  .toast{bottom:calc(16px + env(safe-area-inset-bottom));max-width:calc(100vw - 32px);text-align:center}
+  .welcome{padding:40px 8px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><small>Watch log</small><span id="yearTitle">연도별</span> 시청 기록</h1>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div class="legend">
+        <span><i style="background:var(--done)"></i>다 봄</span>
+        <span><i style="background:var(--watch)"></i>보는 중</span>
+        <span><i style="background:var(--plan)"></i>볼 예정</span>
+      </div>
+      <button class="btn primary" data-act="add-open">＋ 새 작품</button>
+      <button class="btn" id="themeBtn">테마</button>
+    </div>
+  </header>
+
+  <nav class="years" id="years" aria-label="연도"></nav>
+  <div class="conn" id="conn"></div>
+
+  <div id="app" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="toolbar">
+      <div class="chips" id="catChips"></div>
+      <span class="sep"></span>
+      <div class="chips" id="statusChips"></div>
+      <input class="search" id="q" type="search" placeholder="제목 검색">
+    </div>
+    <main id="list"></main>
+  </div>
+
+  <div class="welcome" id="welcome" hidden>
+    <h2>연도 txt 를 연결해 주세요</h2>
+    <div>이 폴더에 있는 <b>2026.txt</b> 같은 연도 파일을 한 번 선택하면, 이후로는 체크할 때마다 그 파일에 바로 저장됩니다.<br>
+      다른 연도는 위의 <b>＋ 연도</b> 로 추가할 수 있어요.</div>
+    <button class="btn primary" data-act="pick">txt 파일 선택</button>
+  </div>
+  <footer>포스터 출처: 다음(Daum) 검색 · 위키백과 — 개인 기록용</footer>
+</div>
+<dialog id="dlg"><div class="dlg">
+  <div class="dlg-head"><h3 id="dlgTitle"></h3><button class="btn" data-act="dlg-close">닫기</button></div>
+  <div class="dlg-body" id="dlgBody"></div>
+</div></dialog>
+<div class="toast" id="toast"></div>
+<input type="file" id="fileInput" accept=".txt,text/plain" hidden>
+
+<script>
+/* ================= txt 파서 ================= */
+const ITEM_RE = /^(.*?)(?:\s+(\d+))?\s*(v)?$/;
+function parse(text){
+  const lines = text.split(/\r?\n/);
+  const categories = []; let guide = null, cur = null, sec = null;
+  lines.forEach((raw, idx) => {
+    const line = raw.trim();
+    if (!line) return;
+    if (!guide && /^#\s/.test(line) && line.includes("페이트")){
+      guide = {title: line.replace(/^#\s*/, "").trim(), sections: []}; cur = null; return;
+    }
+    if (guide){
+      let m = line.match(/===\s*(.+?)\s*===/);
+      if (m){ sec = {name: m[1], items: []}; guide.sections.push(sec); return; }
+      m = line.match(/^(★)?\s*(\d+)\.\s*(.+)$/);
+      if (m && sec){
+        const prefix = raw.match(/^\s*(★)?\s*\d+\.\s*/)[0];
+        let body = m[3].trim();
+        const bold = body.startsWith("**") && body.endsWith("**");
+        body = body.replace(/^\*+|\*+$/g, "").replace(/\s+/g, " ").trim();
+        let v = false;
+        if (bold && /v$/.test(body)){ v = true; body = body.slice(0, -1).trim(); }
+        let name = body, sub = "";
+        const pm = name.match(/^(.*?)\s*\((.+)\)$/);
+        if (pm){ name = pm[1]; sub = pm[2]; }
+        sec.items.push({no: +m[2], name, sub, star: !!m[1], key: sub || name, line: idx, prefix,
+          status: v ? "done" : (bold ? "watching" : "planned")});
+      }
+      return;
+    }
+    let m = line.match(/^\*\*V\s+(.+?)\*\*$/);
+    if (m){ cur = {name: m[1].trim(), items: [], line: idx}; categories.push(cur); return; }
+    if (line.startsWith("- ") && cur){
+      let body = line.slice(2).trim();
+      const bold = body.startsWith("**") && body.endsWith("**");
+      body = body.replace(/^\*+|\*+$/g, "").replace(/\s+/g, " ").trim();
+      const im = body.match(ITEM_RE);
+      const status = im[3] ? "done" : (bold ? "watching" : "planned");
+      cur.items.push({title: im[1].trim(), eps: im[2] ? +im[2] : null, status, line: idx, cat: cur.name});
+    }
+  });
+  return {categories, guide, lines};
+}
+
+/* 화면 표시용 제목: "모범택시3" → "모범택시 시즌 3", "지옥락 1기" → "지옥락 시즌 1" (txt는 그대로) */
+function showTitle(t){
+  const m = t.match(/^(.*?)\s*(\d+)\s*기$/) || t.match(/^(.*?[^\d\s])\s*(\d)$/);
+  return m ? `${m[1].trim()} 시즌 ${m[2]}` : t;
+}
+
+/* txt 한 줄 다시 쓰기: 다 봄 = **제목 Nv** / 보는 중 = **제목 N** / 볼 예정 = 제목 N */
+function formatLine(prefix, it, status){
+  const base = it.title + (it.eps ? " " + it.eps : "");
+  if (status === "done") return `${prefix}**${base}v**`;
+  if (status === "watching") return `${prefix}**${base}**`;
+  return prefix + base;
+}
+
+/* ================= 파일 연결 (File System Access API) ================= */
+// 연도마다 txt 하나 (2026.txt, 2027.txt …). 포스터 폴더는 모든 연도가 같이 씀
+const FS_OK = "showOpenFilePicker" in window;
+let handles = {};            // {"2026": FileSystemFileHandle, ...}
+let year = null;             // 지금 보고 있는 연도
+let handle = null, data = null, lastMod = 0, eol = "\r\n", busy = false;
+const TXT_TYPES = [{description: "텍스트", accept: {"text/plain": [".txt"]}}];
+
+// 파일 이름의 4자리 숫자 → 없으면 첫 줄 "# Watch(2026~)" → 없으면 파일 이름
+function yearOf(name, text){
+  const m = (name || "").match(/(?:^|\D)((?:19|20)\d{2})(?:\D|$)/) || (text || "").match(/Watch\s*\(\s*((?:19|20)\d{2})/i);
+  return m ? m[1] : (name || "기록").replace(/\.txt$/i, "");
+}
+const knownYears = () => { try{ return JSON.parse(store.get("years") || "[]"); }catch(e){ return []; } };
+function rememberYear(y){
+  const ys = new Set(knownYears()); ys.add(y);
+  store.set("years", JSON.stringify([...ys]));
+}
+const yearList = () => [...new Set([...knownYears(), ...Object.keys(handles)])].sort();
+const cacheKey = y => "cache:" + y;
+
+const idb = {
+  open(){ return new Promise((res, rej) => { const r = indexedDB.open("watchlog", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  async get(k){ try{ const db = await this.open(); return await new Promise(res => {
+    const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); }catch(e){ return null; } },
+  async set(k, v){ try{ const db = await this.open(); db.transaction("kv", "readwrite").objectStore("kv").put(v, k); }catch(e){} }
+};
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+};
+
+async function readFile(){
+  const f = await handle.getFile();
+  lastMod = f.lastModified;
+  const text = await f.text();
+  eol = text.includes("\r\n") ? "\r\n" : "\n";
+  return text;
+}
+
+async function load(){
+  const text = await readFile();
+  store.set(cacheKey(year), text);
+  data = parse(text);
+  setConn("ok", `<b>${esc(handle.name)}</b> 연결됨 · 체크하면 바로 저장됩니다`);
+  showApp();
+}
+
+// 연결한 파일을 해당 연도로 등록하고 그 연도로 이동
+async function useHandle(h, text){
+  const y = yearOf(h.name, text);
+  handles[y] = h; await idb.set("handles", handles);
+  rememberYear(y);
+  setYear(y);
+  await load();
+}
+
+async function pick(){
+  if (!FS_OK){ document.getElementById("fileInput").click(); return; }
+  try{
+    const [h] = await showOpenFilePicker({types: TXT_TYPES, ...(handle ? {startIn: handle} : {})});
+    if (await h.requestPermission({mode: "readwrite"}) !== "granted") throw new Error("권한 거부");
+    await useHandle(h, await (await h.getFile()).text());
+    if ($("#dlg").open) $("#dlg").close();
+  }catch(e){ if (e.name !== "AbortError") toast("파일을 열지 못했습니다: " + e.message); }
+}
+
+async function reconnect(){
+  try{
+    if (await handle.requestPermission({mode: "readwrite"}) === "granted") await load();
+  }catch(e){ toast("다시 연결 실패 – 파일을 새로 선택해 주세요"); delete handles[year]; await idb.set("handles", handles); openYear(); }
+}
+
+// 저장 직전에 파일을 다시 읽어 해당 줄만 고침 (메모장 등에서 바꾼 내용을 덮어쓰지 않도록)
+async function writeTxt(mutate, msg){
+  if (!handle || busy) return;
+  busy = true;
+  const y = year, h = handle;
+  try{
+    const fresh = parse(await readFile());
+    mutate(fresh);
+    const out = fresh.lines.join(eol);
+    const w = await h.createWritable();
+    await w.write(out); await w.close();
+    store.set(cacheKey(y), out);
+    if (year === y){
+      data = parse(out);
+      lastMod = (await h.getFile()).lastModified;
+      render();
+    }
+    toast(msg);
+  }catch(e){
+    toast("저장 실패: " + e.message);
+    if (data) render();
+  }finally{ busy = false; }
+}
+
+function setStatus(cat, line, title, status){
+  writeTxt(fresh => {
+    const items = fresh.categories.find(c => c.name === cat)?.items || [];
+    const it = items.find(i => i.title === title && i.line === line) || items.find(i => i.title === title);
+    if (!it) throw new Error("txt에서 해당 항목을 찾지 못했습니다");
+    const prefix = fresh.lines[it.line].match(/^\s*-\s+/)[0];
+    fresh.lines[it.line] = formatLine(prefix, it, status);
+  }, `${showTitle(title)} → ${STATUS[status]}`);
+}
+
+// 페이트: 출시일/시간 기준 양쪽 줄을 함께 변경.  다 봄 = **이름 (영문)v** / 보는 중 = **이름 (영문)** / 볼 예정 = 이름 (영문)
+function setFateStatus(key, status){
+  let name = key;
+  writeTxt(fresh => {
+    const its = (fresh.guide?.sections || []).flatMap(s => s.items).filter(i => i.key === key);
+    if (!its.length) throw new Error("txt에서 해당 시리즈를 찾지 못했습니다");
+    name = its[0].name;
+    for (const i of its){
+      const body = i.name + (i.sub ? ` (${i.sub})` : "");
+      fresh.lines[i.line] = i.prefix + (status === "done" ? `**${body}v**` : status === "watching" ? `**${body}**` : body);
+    }
+  }, `${name} → ${STATUS[status]}`);
+}
+
+// 다른 프로그램에서 txt를 수정하고 돌아오면 자동 반영
+window.addEventListener("focus", async () => {
+  if (!handle || busy) return;
+  try{
+    if (await handle.queryPermission({mode: "readwrite"}) !== "granted") return;
+    const f = await handle.getFile();
+    if (f.lastModified !== lastMod){ await load(); toast("txt 변경 사항을 불러왔습니다"); }
+  }catch(e){}
+});
+
+// 미지원 브라우저: 읽기 전용
+document.getElementById("fileInput").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  const text = await f.text();
+  const y = yearOf(f.name, text);
+  store.set(cacheKey(y), text); rememberYear(y);
+  setYear(y);
+  data = parse(text);
+  if ($("#dlg").open) $("#dlg").close();
+  setConn("warn", "읽기 전용 모드 – 체크 저장은 컴퓨터의 Chrome 또는 Edge 에서 가능합니다",
+    `<button class="btn" data-act="pick">다른 파일</button>`);
+  showApp();
+});
+
+function setYear(y){
+  year = y; handle = handles[y] || null; data = null; lastMod = 0;
+  store.set("year", y);
+  state.cat = "전체";
+  document.title = `${y} 시청 기록`;
+  $("#yearTitle").textContent = y;
+  renderYears();
+}
+
+// 처음 실행: 저장해 둔 연결/사본을 불러오고, 예전(연도 하나) 방식 저장값을 옮김
+async function init(){
+  if (FS_OK){
+    handles = (await idb.get("handles")) || {};
+    const old = await idb.get("handle");
+    if (old && !Object.keys(handles).length){ handles[yearOf(old.name)] = old; await idb.set("handles", handles); }
+  }
+  const oldCache = store.get("cache");
+  if (oldCache){
+    const y = yearOf("", oldCache);
+    if (!store.get(cacheKey(y))) store.set(cacheKey(y), oldCache);
+    rememberYear(y);
+    try{ localStorage.removeItem("cache"); }catch(e){}
+  }
+  for (const y of Object.keys(handles)) rememberYear(y);
+  for (const y of knownYears()) if (!handles[y] && !store.get(cacheKey(y))) forgetYear(y);
+  const ys = yearList(), saved = store.get("year");
+  if (!ys.length){ renderYears(); showWelcome(); return; }
+  setYear(ys.includes(saved) ? saved : ys.at(-1));
+  openYear();
+}
+function forgetYear(y){ store.set("years", JSON.stringify(knownYears().filter(x => x !== y))); }
+function showWelcome(){
+  $("#app").hidden = true; $("#welcome").hidden = false;
+  setConn("", FS_OK ? "연결된 파일 없음" : "이 브라우저는 파일 저장을 지원하지 않아 읽기 전용으로 동작합니다 (컴퓨터의 Chrome / Edge 권장)");
+}
+
+// 지금 연도의 파일(또는 사본)을 화면에 띄움
+async function openYear(){
+  const cache = store.get(cacheKey(year));
+  if (handle){
+    let perm = "prompt";
+    try{ perm = await handle.queryPermission({mode: "readwrite"}); }catch(e){}
+    if (perm === "granted"){ try{ await load(); return; }catch(e){} }
+    if (cache){ data = parse(cache); showApp(); } else { $("#app").hidden = true; $("#welcome").hidden = true; }
+    setConn("warn", `<b>${esc(handle.name)}</b> 에 다시 접근하려면 허용이 필요합니다`,
+      `<button class="btn primary" data-act="reconnect">다시 연결</button><button class="btn" data-act="pick">다른 파일</button>`);
+    return;
+  }
+  if (cache){
+    data = parse(cache); showApp();
+    setConn("warn", FS_OK ? `저장된 ${esc(year)} 사본을 보여주는 중` : "읽기 전용 모드 – 체크 저장은 컴퓨터의 Chrome 또는 Edge 에서 가능합니다",
+      `<button class="btn ${FS_OK ? "primary" : ""}" data-act="pick">${esc(year)}.txt 선택</button>`);
+  } else showWelcome();
+}
+
+/* ---- 연도 탭 ---- */
+function renderYears(){
+  const ys = yearList();
+  $("#years").innerHTML = ys.map(y =>
+    `<button data-year="${esc(y)}" aria-pressed="${y === year}">${esc(y)}</button>`).join("")
+    + `<button class="add" data-act="year-open" title="다른 연도 추가">＋ 연도</button>`;
+}
+
+function openYearDlg(){
+  const ys = yearList().filter(y => /^\d{4}$/.test(y)).map(Number);
+  const next = ys.length ? Math.max(...ys) + 1 : new Date().getFullYear();
+  const canCarry = !!data;
+  $("#dlgTitle").textContent = "연도 추가";
+  $("#dlgBody").innerHTML = `
+    <div class="form" id="yearForm">
+      <label for="newYear">연도</label><input id="newYear" type="number" inputmode="numeric" min="1900" max="2999" value="${next}">
+    </div>
+    ${canCarry ? `<label class="opt"><input type="checkbox" id="carry" checked>
+      <span><b>${esc(year)}</b>에서 아직 다 못 본 작품(보는 중 · 볼 예정)을 새 연도로 가져오기</span></label>` : ""}
+    <p>새 파일은 <b>연도.txt</b> 이름으로 <b>index.html 과 같은 폴더</b>에 저장해 주세요.
+      카테고리(${esc((data?.categories || []).map(c => c.name).join(", ") || "몰아보기, 드라마, 영화, 애니")})는 그대로 만들어지고, 포스터 폴더는 모든 연도가 같이 씁니다.
+      ${FS_OK ? "" : "<br>이 브라우저에서는 파일이 다운로드되니 폴더로 옮긴 뒤 열어주세요."}</p>
+    <div class="dlg-foot">
+      <button class="btn" data-act="pick">이미 있는 txt 열기</button>
+      <span style="flex:1"></span>
+      <button class="btn primary" data-act="year-create">새 연도 파일 만들기</button></div>`;
+  const d = $("#dlg"); if (!d.open) d.showModal();
+}
+
+// 새 연도 txt 내용: 카테고리 틀 (+ 원하면 다 못 본 작품, 페이트 가이드)
+function newYearText(y, carry){
+  carry = carry && !!data;
+  const cats = data?.categories.map(c => c.name) || ["몰아보기", "드라마", "영화", "애니"];
+  const out = [`# Watch(${y}~)`, ""];
+  for (const name of cats){
+    out.push(`**V ${name}**`, "");
+    if (carry){
+      const left = (data.categories.find(c => c.name === name)?.items || []).filter(i => i.status !== "done");
+      if (left.length) out.push(...left.map(i => formatLine("- ", i, i.status)), "");
+    }
+  }
+  // 페이트 정주행이 안 끝났으면 가이드도 같이 옮김
+  if (carry && data.guide){
+    const start = data.lines.findIndex(l => /^#\s/.test(l.trim()) && l.includes("페이트"));
+    const fateLeft = data.categories.some(c => c.items.some(i => isFateItem(i) && i.status !== "done"));
+    if (start >= 0 && fateLeft) out.push(...data.lines.slice(start));
+  }
+  return out.join(eol);
+}
+
+async function createYear(){
+  const y = $("#newYear").value.trim();
+  if (!/^\d{4}$/.test(y)){ toast("연도를 4자리 숫자로 입력해 주세요"); return; }
+  if (yearList().includes(y) && !confirm(`${y} 은(는) 이미 있어요. 새 파일로 다시 만들까요?`)) return;
+  const text = newYearText(y, !!$("#carry")?.checked);
+  if (!FS_OK){
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], {type: "text/plain;charset=utf-8"}));
+    a.download = `${y}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast(`${y}.txt 를 다운로드했어요`); return;
+  }
+  try{
+    const h = await showSaveFilePicker({suggestedName: `${y}.txt`, types: TXT_TYPES, ...(handle ? {startIn: handle} : {})});
+    if (yearOf(h.name, text) !== y){ toast(`파일 이름에 ${y} 를 넣어주세요 (예: ${y}.txt)`); return; }
+    const w = await h.createWritable(); await w.write(text); await w.close();
+    $("#dlg").close();
+    await useHandle(h, text);
+    toast(`${y} 시작!`);
+  }catch(e){ if (e.name !== "AbortError") toast("파일을 만들지 못했습니다: " + e.message); }
+}
+
+/* ================= 렌더링 ================= */
+const STATUS = {done: "다 봄", watching: "보는 중", planned: "볼 예정"};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const state = {cat: "전체", status: "all", q: ""};
+let guideMode = store.get("guideMode") || "0";
+
+function setConn(kind, html, actions = ""){
+  const el = $("#conn");
+  el.className = "conn " + kind;
+  el.innerHTML = `<span class="dotc"></span><span>${html}</span><span class="sp"></span>${actions ||
+    (handle && kind === "ok" ? `<button class="btn" data-act="pick">다른 파일</button>` : "")}`;
+}
+function showApp(){ $("#welcome").hidden = true; $("#app").hidden = false; render(); }
+function editable(){ return !!handle && $("#conn").classList.contains("ok"); }
+// 페이트 시리즈는 목록에서 빼고 아래 가이드에서 따로 보여줌 (txt는 그대로)
+const isFateItem = i => !!data.guide && /페이트/.test(i.title);
+const shown = c => c.items.filter(i => !isFateItem(i));
+const allItems = () => data.categories.flatMap(shown);
+
+function render(){
+  renderStats(); renderChips(); renderList();
+}
+
+function renderStats(){
+  const all = allItems();
+  const done = all.filter(i => i.status === "done");
+  const watching = all.filter(i => i.status === "watching").length;
+  const planned = all.filter(i => i.status === "planned").length;
+  const eps = done.reduce((s, i) => s + (i.eps || 0), 0);
+  const pct = all.length ? Math.round(done.length / all.length * 100) : 0;
+  $("#stats").innerHTML = `
+    <div class="stat"><div class="label">다 본 작품</div><div class="num">${done.length}<span>/ ${all.length}</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div></div>
+    <div class="stat"><div class="label">완료율</div><div class="num">${pct}<span>%</span></div></div>
+    <div class="stat"><div class="label">보는 중 · 볼 예정</div><div class="num">${watching}<span>·</span> ${planned}</div></div>
+    <div class="stat"><div class="label">다 본 회차</div><div class="num">${eps}<span>화</span></div></div>`;
+}
+
+function renderChips(){
+  const all = allItems();
+  const cats = ["전체", ...data.categories.map(c => c.name)];
+  if (!cats.includes(state.cat)) state.cat = "전체";
+  $("#catChips").innerHTML = cats.map(c => {
+    const n = c === "전체" ? all.length : all.filter(i => i.cat === c).length;
+    return `<button class="chip" data-cat="${esc(c)}" aria-pressed="${state.cat === c}">${esc(c)}<span class="c">${n}</span></button>`;
+  }).join("");
+  const sts = [["all","모두"],["done","다 봄"],["watching","보는 중"],["planned","볼 예정"]];
+  $("#statusChips").innerHTML = sts.map(([k, l]) =>
+    `<button class="chip" data-status="${k}" aria-pressed="${state.status === k}">${l}</button>`).join("");
+}
+
+// 상태 3칸 선택 버튼 [다 봄 | 보는 중 | 볼 예정]
+function statusSeg(st, attrs, act, ed){
+  return `<div class="sseg" role="group" aria-label="시청 상태">${["done", "watching", "planned"].map(s =>
+    `<button class="${s}" data-act="${act}" data-to="${s}" ${attrs} aria-pressed="${st === s}" ${ed ? "" : "disabled"}
+      ${ed ? "" : `title="파일을 연결하면 바꿀 수 있어요"`}>${STATUS[s]}</button>`).join("")}</div>`;
+}
+
+function card(i){
+  const ed = editable();
+  const key = `data-cat-name="${esc(i.cat)}" data-line="${i.line}" data-title="${esc(i.title)}"`;
+  const badge = statusSeg(i.status, key, "set", ed);
+  return `<div class="card ${i.status}">
+    <button class="poster" data-act="poster" ${key}
+      aria-label="${esc(i.title)} 편집 (이미지 변경 · 삭제)">${posterInner(i.title)}</button>
+    <div class="body">
+      <div class="t">${esc(showTitle(i.title))}${i.eps ? ` <span class="eps">${i.eps}화</span>` : ""}</div>
+      ${badge}
+    </div></div>`;
+}
+
+function renderList(){
+  const q = state.q.trim().toLowerCase();
+  let html = "";
+  for (const c of data.categories){
+    if (state.cat !== "전체" && state.cat !== c.name) continue;
+    const list = shown(c);
+    const items = list.filter(i =>
+      (state.status === "all" || i.status === state.status) &&
+      (!q || (i.title + " " + showTitle(i.title)).toLowerCase().includes(q)));
+    if (!items.length && (q || state.status !== "all")) continue;
+    const done = list.filter(i => i.status === "done").length;
+    const pct = list.length ? done / list.length * 100 : 0;
+    const hasFate = c.items.some(isFateItem) && data.guide?.sections.length;
+    let fateBtn = "";
+    if (hasFate){
+      const fs = fateSeries(), fd = fs.filter(i => fateStatus(i.key) === "done").length;
+      fateBtn = `<button class="btn fate-btn" data-act="fate-toggle" aria-expanded="${fateOpen}">
+        ${esc(data.guide.title)} <span class="c">${fd}/${fs.length}</span> ${fateOpen ? "▴" : "▾"}</button>`;
+    }
+    html += `<section class="cat">
+      <div class="cat-head"><h2>${esc(c.name)}</h2>
+        <span class="meta">${done} / ${list.length}</span>
+        <div class="bar"><i style="width:${pct}%"></i></div>${fateBtn}</div>
+      ${items.length ? `<div class="grid">${items.map(card).join("")}</div>` : `<div class="empty">항목 없음</div>`}
+      ${hasFate && fateOpen ? guideHtml() : ""}
+    </section>`;
+  }
+  $("#list").innerHTML = html || `<div class="empty" style="padding:40px 0">검색 결과가 없습니다.</div>`;
+}
+
+/* ---- 새 작품 추가 ---- */
+function openAdd(){
+  if (!data){ toast("먼저 2026.txt 를 연결해 주세요"); return; }
+  if (!editable()){ toast("txt 파일이 연결되어 있어야 추가할 수 있어요 (위쪽 '다시 연결' 또는 '선택')"); return; }
+  const cats = data.categories.map(c => c.name);
+  const def = cats.includes(state.cat) ? state.cat : (cats.includes("드라마") ? "드라마" : cats[0]);
+  $("#dlgTitle").textContent = "새 작품 추가";
+  $("#dlgBody").innerHTML = `
+    <div class="form" id="addForm">
+      <label for="addTitle">제목</label><input id="addTitle" placeholder="예: 모범택시4" autocomplete="off">
+      <label for="addCat">카테고리</label>
+      <select id="addCat">${cats.map(c => `<option ${c === def ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
+      <label for="addEps">회차</label><input id="addEps" type="number" min="1" inputmode="numeric" placeholder="선택 · 예: 12">
+      <label>상태</label>${statusSeg("planned", "", "add-st", true)}
+      <label for="addImg">포스터</label><input id="addImg" placeholder="선택 · 이미지 주소(URL)">
+    </div>
+    <p>시즌은 제목 뒤에 숫자를 붙여 쓰면 "시즌"으로 표시됩니다 (예: 모범택시4 → 모범택시 시즌 4).
+      포스터를 비워두면 나중에 <code>python fetch_posters.py</code> 로 자동으로 받거나, 카드의 포스터를 눌러 넣을 수 있어요.</p>
+    <div class="dlg-foot"><span style="flex:1"></span>
+      <button class="btn" data-act="dlg-close">취소</button>
+      <button class="btn primary" data-act="add-save">추가</button></div>`;
+  const d = $("#dlg"); if (!d.open) d.showModal();
+  $("#addTitle").focus();
+}
+
+function saveAdd(){
+  let title = $("#addTitle").value.replace(/\s+/g, " ").replace(/\*/g, "").trim();
+  const cat = $("#addCat").value;
+  const epsRaw = $("#addEps").value.trim();
+  const eps = epsRaw ? parseInt(epsRaw, 10) : null;
+  const status = $("#addForm .sseg [aria-pressed='true']")?.dataset.to || "planned";
+  const img = $("#addImg").value.trim();
+  if (!title){ toast("제목을 입력해 주세요"); $("#addTitle").focus(); return; }
+  if (/v$/.test(title)){ toast("제목 끝의 소문자 v 는 '다 봄' 표시와 겹쳐요. 대문자 V 로 써주세요"); return; }
+  if (epsRaw && !(eps > 0)){ toast("회차는 숫자로 입력해 주세요"); return; }
+  if (!eps) title = title.replace(/\s+(\d+)$/, "$1");   // "메이드 인 코리아 3" → 회차로 읽히지 않게 "메이드 인 코리아3"
+  if (img && !/^https?:\/\//.test(img)){ toast("포스터 주소는 http(s):// 로 시작해야 해요"); return; }
+  if (data.categories.find(c => c.name === cat)?.items.some(i => i.title === title)){
+    toast(`'${title}' 은(는) 이미 ${cat}에 있어요`); return;
+  }
+  if (img){ posterMap[title] = {url: img}; savePosters(); }
+  $("#dlg").close();
+  // 같은 상태끼리 모이도록: 다 봄 → 보는 중 → 볼 예정 순서에서 해당 그룹의 맨 끝에 넣음
+  const rank = {done: 0, watching: 1, planned: 2};
+  writeTxt(fresh => {
+    const c = fresh.categories.find(c => c.name === cat);
+    if (!c) throw new Error("txt에서 카테고리를 찾지 못했습니다");
+    const line = formatLine("- ", {title, eps}, status);
+    const before = c.items.filter(i => rank[i.status] <= rank[status]);
+    if (before.length) fresh.lines.splice(before.at(-1).line + 1, 0, line);
+    else if (c.items.length) fresh.lines.splice(c.items[0].line, 0, line);
+    else fresh.lines.splice(c.line + 1, 0, "", line);
+  }, `${showTitle(title)} 추가 → ${cat} · ${STATUS[status]}`);
+}
+
+/* ---- 페이트 시리즈 가이드 (애니 섹션 버튼으로 펼침) ---- */
+let fateOpen = store.get("fateOpen") === "1";
+// 같은 작품이 두 순서 목록에 모두 있으므로 key(영문 또는 이름) 기준으로 하나의 상태를 씀
+const fateSeries = () => {
+  const seen = new Map();
+  for (const s of data.guide?.sections || []) for (const i of s.items) if (!seen.has(i.key)) seen.set(i.key, i);
+  return [...seen.values()];
+};
+const fateStatus = key => fateSeries().find(i => i.key === key)?.status || "planned";
+
+function guideHtml(){
+  const g = data.guide;
+  const orders = g.sections.slice(0, 2), extras = g.sections.slice(2);
+  const k = Math.min(+guideMode || 0, orders.length - 1), sec = orders[k];
+  return `<div class="guide-box">
+    <div class="guide-head">
+      <div><h2>${esc(g.title)} 정주행 가이드</h2><p><span style="color:var(--accent)">●</span> 필수 시청 · 체크하면 txt에 저장됩니다</p></div>
+      <div class="seg">${orders.map((s, n) => `<button data-g="${n}" aria-pressed="${n === k}">${esc(s.name)}</button>`).join("")}</div>
+    </div>
+    <div class="fgrid">${sec.items.map(fateCard).join("")}</div>
+    ${extras.map(s => `<div class="extras"><h3>${esc(s.name)}</h3>
+      <div class="fgrid">${s.items.map(fateCard).join("")}</div></div>`).join("")}
+  </div>`;
+}
+// 이미지: posters/fate/(괄호 속 영문 or 이름).jpg
+function fateCard(i){
+  const ed = editable(), st = fateStatus(i.key);
+  const src = "posters/fate/" + encodeURIComponent(safeName(i.key));
+  const k = `data-key="${esc(i.key)}"`;
+  const badge = statusSeg(st, k, "fset", ed);
+  return `<div class="card fcard ${st} ${i.star ? "star" : ""}">
+    <div class="poster"><span class="ph">${esc(i.name)}</span>
+      <img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">
+      <span class="no">${i.no}</span><span class="stripe"></span></div>
+    <div class="body">
+      <div class="n">${esc(i.name)}${i.star ? `<span class="must">필수</span>` : ""}</div>
+      ${i.sub ? `<div class="s">${esc(i.sub)}</div>` : ""}
+      ${badge}
+    </div>
+  </div>`;
+}
+
+let toastT;
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+function applyTheme(t){
+  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  const dark = t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  $("#themeBtn").textContent = dark ? "☀ 라이트" : "☾ 다크";
+}
+
+/* ================= 포스터 (posters 폴더) ================= */
+// 기본: posters/제목.jpg  (fetch_posters.py 가 받아두거나 직접 넣은 파일)
+// 페이지에서 URL 로 바꾼 경우만 브라우저에 따로 기억
+let posterMap = {};
+try{ posterMap = JSON.parse(store.get("posterOverride") || "{}"); }catch(e){}
+const savePosters = () => store.set("posterOverride", JSON.stringify(posterMap));
+const safeName = t => t.replace(/[\\/:*?"<>|]/g, "_").trim() + ".jpg";   // fetch_posters.py 와 같은 규칙
+const localSrc = t => "posters/" + encodeURIComponent(safeName(t));
+let pickTitle = null;
+
+function posterInner(title){
+  const o = posterMap[title];
+  const ph = `<span class="ph">${esc(showTitle(title))}</span>`;
+  const src = o ? o.url : localSrc(title);
+  return (o && o.none ? ph : `${ph}<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">`)
+    + `<span class="edit">편집</span><span class="stripe"></span>`;
+}
+function updatePoster(title){
+  document.querySelectorAll(".poster").forEach(el => { if (el.dataset.title === title) el.innerHTML = posterInner(title); });
+}
+
+let pickItem = null;
+function openPicker(title, cat, line){
+  pickTitle = title; pickItem = {title, cat, line};
+  const o = posterMap[title];
+  $("#dlgTitle").textContent = `${showTitle(title)} · 편집`;
+  $("#dlgBody").innerHTML = `
+    <div class="field"><input id="pickUrl" placeholder="이미지 주소(URL) 붙여넣기" value="${esc(o && o.url || "")}">
+      <button class="btn primary" data-act="pick-url">적용</button></div>
+    <p>또는 <b>posters</b> 폴더에 <b>${esc(safeName(title))}</b> 이름으로 이미지 파일을 넣으면 그 이미지가 쓰입니다.
+      (새로 추가한 작품은 <code>python fetch_posters.py</code> 로 자동으로 받을 수 있어요)</p>
+    <div class="dlg-foot">
+      <a class="btn" href="https://search.daum.net/search?w=img&q=${encodeURIComponent(title + " 포스터")}" target="_blank" rel="noopener">다음 이미지 검색 열기</a>
+      <span style="flex:1"></span>
+      ${o ? `<button class="btn" data-act="pick-reset">폴더 이미지로 되돌리기</button>` : ""}
+      <button class="btn" data-act="pick-none">이미지 없이 표시</button></div>
+    <div class="dlg-foot danger-zone">
+      <span style="flex:1;color:var(--muted);font-size:13px;align-self:center">${esc(cat)} 목록과 txt에서 이 작품을 지웁니다.</span>
+      <button class="btn danger" data-act="del" ${editable() ? "" : "disabled title=\"파일을 연결하면 삭제할 수 있어요\""}>작품 삭제</button></div>`;
+  const d = $("#dlg"); if (!d.open) d.showModal();
+}
+function setPoster(title, val){
+  if (val) posterMap[title] = val; else delete posterMap[title];
+  savePosters(); updatePoster(title); $("#dlg").close();
+}
+
+/* ================= 이벤트 ================= */
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  if (e.target.closest && e.target.closest("#addForm") && e.target.tagName === "INPUT"){ e.preventDefault(); saveAdd(); }
+  else if (e.target.id === "pickUrl") document.querySelector('[data-act="pick-url"]').click();
+  else if (e.target.id === "newYear"){ e.preventDefault(); createYear(); }
+});
+$("#dlg").addEventListener("click", e => { if (e.target.id === "dlg") e.target.close(); });
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  const act = el.dataset.act;
+  const handlers = {
+    "dlg-close": () => $("#dlg").close(),
+    "poster": () => openPicker(el.dataset.title, el.dataset.catName, +el.dataset.line),
+    "del": () => {
+      // 실수 방지: 첫 클릭은 확인 단계, 두 번째 클릭에 삭제
+      if (el.dataset.confirm !== "1"){ el.dataset.confirm = "1"; el.textContent = "정말 삭제할까요? 한 번 더 누르면 삭제"; return; }
+      const {title, cat, line} = pickItem;
+      $("#dlg").close();
+      writeTxt(fresh => {
+        const items = fresh.categories.find(c => c.name === cat)?.items || [];
+        const it = items.find(i => i.title === title && i.line === line) || items.find(i => i.title === title);
+        if (!it) throw new Error("txt에서 해당 항목을 찾지 못했습니다");
+        fresh.lines.splice(it.line, 1);
+      }, `${showTitle(title)} 삭제됨`);
+      if (posterMap[title]){ delete posterMap[title]; savePosters(); }
+    },
+    "pick-url": () => { const u = $("#pickUrl").value.trim(); if (/^https?:\/\//.test(u)) setPoster(pickTitle, {url: u}); else toast("http(s):// 로 시작하는 주소를 넣어주세요"); },
+    "pick-none": () => setPoster(pickTitle, {none: true}),
+    "pick-reset": () => setPoster(pickTitle, null),
+  };
+  if (handlers[act]) handlers[act]();
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const act = b.dataset.act;
+  if (act === "pick") pick();
+  else if (act === "reconnect") reconnect();
+  else if (act === "cycle"){
+    const next = b.classList.contains("watching") ? "planned" : "watching";
+    setStatus(b.dataset.catName, +b.dataset.line, b.dataset.title, next);
+  }
+  else if (act === "fcycle") setFateStatus(b.dataset.key, b.classList.contains("watching") ? "planned" : "watching");
+  else if (act === "set" || act === "fset"){
+    if (b.getAttribute("aria-pressed") === "true") return;
+    if (act === "set") setStatus(b.dataset.catName, +b.dataset.line, b.dataset.title, b.dataset.to);
+    else setFateStatus(b.dataset.key, b.dataset.to);
+  }
+  else if (b.dataset.year !== undefined){
+    if (b.dataset.year === year || busy) return;
+    setYear(b.dataset.year); $("#q").value = ""; state.q = ""; openYear();
+  }
+  else if (act === "year-open") openYearDlg();
+  else if (act === "year-create") createYear();
+  else if (act === "add-open") openAdd();
+  else if (act === "add-st") b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  else if (act === "add-save") saveAdd();
+  else if (act === "fate-toggle"){ fateOpen = !fateOpen; store.set("fateOpen", fateOpen ? "1" : "0"); renderList(); }
+  else if (b.dataset.cat !== undefined){ state.cat = b.dataset.cat; renderChips(); renderList(); }
+  else if (b.dataset.status){ state.status = b.dataset.status; renderChips(); renderList(); }
+  else if (b.dataset.g !== undefined){ guideMode = b.dataset.g; store.set("guideMode", guideMode); renderList(); }
+  else if (b.id === "themeBtn"){
+    const cur = document.documentElement.dataset.theme ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const next = cur === "dark" ? "light" : "dark";
+    store.set("theme", next); applyTheme(next);
+  }
+});
+$("#q").addEventListener("input", e => { state.q = e.target.value; renderList(); });
+
+applyTheme(store.get("theme"));
+init();
+</script>
+</body>
+</html>
